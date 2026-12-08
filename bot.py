@@ -1,5 +1,4 @@
 import os
-import sys
 from pathlib import Path
 
 import telebot
@@ -102,22 +101,11 @@ def show_screen(bot, call, key):
         bot.send_message(call.message.chat.id, text, reply_markup=keyboard())
 
 
-def main():
+def create_bot():
     if not TOKEN:
-        print("В .env нет BOT_TOKEN. Сайт при этом можно открыть отдельно.")
-        sys.exit(1)
+        raise RuntimeError("BOT_TOKEN is missing")
 
-    bot = telebot.TeleBot(TOKEN)
-    try:
-        bot.set_my_commands(
-            [
-                types.BotCommand("start", "Собака есть или хочу заработать"),
-                types.BotCommand("help", "Чаты и уведомления"),
-            ]
-        )
-        bot.set_my_short_description("Прогулка: заявка, чат, уведомления")
-    except telebot.apihelper.ApiTelegramException:
-        pass
+    bot = telebot.TeleBot(TOKEN, threaded=False)
 
     @bot.message_handler(commands=["start"])
     def start(message):
@@ -141,6 +129,12 @@ def main():
     def on_role(call):
         show_screen(bot, call, call.data)
 
+    return bot
+
+
+def main():
+    bot = create_bot()
+    bot.remove_webhook()
     print(f"Бот запущен. Кнопки открывают {SITE}", flush=True)
     bot.infinity_polling(skip_pending=True, timeout=30)
 
