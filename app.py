@@ -1,4 +1,5 @@
 import json
+import hmac
 import os
 import urllib.error
 import urllib.parse
@@ -193,6 +194,21 @@ def mark_seen(nick, request_id):
         "UPDATE notices SET seen = 1 WHERE nick_fold = ? AND request_id = ? AND seen = 0",
         (fold, request_id),
     )
+
+
+@app.post("/telegram/webhook")
+def telegram_webhook():
+    secret = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "")
+    supplied = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+    if not secret or not hmac.compare_digest(secret, supplied):
+        return "", 403
+    from bot import create_bot
+    from telebot import types
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict) or "update_id" not in payload:
+        return "", 400
+    create_bot().process_new_updates([types.Update.de_json(payload)])
+    return "", 200
 
 
 @app.get("/")
